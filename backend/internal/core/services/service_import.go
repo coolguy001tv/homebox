@@ -22,6 +22,7 @@ type ImportService struct {
 	importDirs     []string
 	importThumbDir string // NAS 缩略图子目录名
 	thumbCacheDir  string // Homebox 本地缩略图缓存目录
+	thumbnails     *ThumbnailService
 }
 
 // FileEntry represents a file or directory in the import browser.
@@ -194,6 +195,10 @@ func (svc *ImportService) ImportAttachment(ctx Context, itemID uuid.UUID, source
 	if err != nil {
 		log.Err(err).Msg("failed to create attachment")
 		return repo.ItemOut{}, err
+	}
+
+	if attachmentType == attachment.TypePhoto {
+		svc.thumbnails.Enqueue(doc.Path)
 	}
 
 	return svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)

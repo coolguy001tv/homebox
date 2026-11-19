@@ -23,16 +23,20 @@ func (svc *ItemService) AttachmentPath(ctx context.Context, attachmentID uuid.UU
 
 func (svc *ItemService) AttachmentUpdate(ctx Context, itemID uuid.UUID, data *repo.ItemAttachmentUpdate) (repo.ItemOut, error) {
 	// Update Attachment
-	attachment, err := svc.repo.Attachments.Update(ctx, data.ID, data)
+	att, err := svc.repo.Attachments.Update(ctx, data.ID, data)
 	if err != nil {
 		return repo.ItemOut{}, err
 	}
 
 	// Update Document
-	attDoc := attachment.Edges.Document
+	attDoc := att.Edges.Document
 	_, err = svc.repo.Docs.Rename(ctx, attDoc.ID, data.Title)
 	if err != nil {
 		return repo.ItemOut{}, err
+	}
+
+	if attachment.Type(data.Type) == attachment.TypePhoto {
+		svc.thumbnails.Enqueue(attDoc.Path)
 	}
 
 	return svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
@@ -62,6 +66,10 @@ func (svc *ItemService) AttachmentAdd(ctx Context, itemID uuid.UUID, filename st
 		return repo.ItemOut{}, err
 	}
 
+	if attachmentType == attachment.TypePhoto {
+		svc.thumbnails.Enqueue(doc.Path)
+	}
+
 	return svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
 }
 
@@ -72,10 +80,13 @@ func (svc *ItemService) AttachmentDelete(ctx context.Context, gid, itemID, attac
 		return err
 	}
 
-	attachment, err := svc.repo.Attachments.Get(ctx, attachmentID)
+	att, err := svc.repo.Attachments.Get(ctx, attachmentID)
 	if err != nil {
 		return err
 	}
+
+	unlock := svc.thumbnails.lockSource(att.Edges.Document.Path)
+	defer unlock()
 
 	// Delete the attachment
 	err = svc.repo.Attachments.Delete(ctx, attachmentID)
@@ -84,7 +95,13 @@ func (svc *ItemService) AttachmentDelete(ctx context.Context, gid, itemID, attac
 	}
 
 	// Remove File
-	err = os.Remove(attachment.Edges.Document.Path)
+	fileErr := os.Remove(att.Edges.Document.Path)
+	if err := removeThumbnailCache(att.Edges.Document.Path); err != nil {
+		log.Warn().
+			Err(err).
+			Str("src", att.Edges.Document.Path).
+			Msg("failed to remove attachment thumbnail cache")
+	}
 
-	return err
+	return fileErr
 }

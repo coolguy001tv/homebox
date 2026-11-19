@@ -23,3 +23,15 @@ _Avoid_: 家庭、租户、账户
 **Item**:
 库存物品条目，含购买价（purchasePrice）、原价（originalPrice）等纯数字金额字段，其货币含义由所属 Group 的货币代码决定。
 _Avoid_: 资产、货物
+
+**附件缩略图（Attachment thumbnail）**:
+为已属于 Item 的照片附件生成的展示用缩小图像，不替代原图。
+_Avoid_: NAS 浏览预览、缓存图
+
+**NAS 浏览预览（NAS browse preview）**:
+NAS 文件尚未导入 Item 前，浏览候选项时展示的缩小图像。
+_Avoid_: 附件缩略图、裸用“缩略图”
+
+**预生成（Prewarm）**:
+在用户首次请求前创建派生缩略图的过程；失败不阻止附件使用或后续按需生成。
+_Avoid_: 首次生成、缓存

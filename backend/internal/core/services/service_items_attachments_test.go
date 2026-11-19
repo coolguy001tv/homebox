@@ -58,4 +58,17 @@ func TestItemService_AddAttachment(t *testing.T) {
 	bts, err := os.ReadFile(storedPath)
 	require.NoError(t, err)
 	assert.Equal(t, contents, string(bts))
+
+	cachePath := thumbCachePath(storedPath, 800)
+	require.NoError(t, os.WriteFile(cachePath, []byte("cache"), 0o644))
+
+	err = svc.AttachmentDelete(
+		context.Background(),
+		tGroup.ID,
+		itm.ID,
+		afterAttachment.Attachments[0].ID,
+	)
+	require.NoError(t, err)
+	assert.NoFileExists(t, storedPath)
+	assert.NoFileExists(t, cachePath)
 }

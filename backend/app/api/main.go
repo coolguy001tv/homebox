@@ -212,6 +212,7 @@ func run(cfg *config.Config) error {
 	// Start Reoccurring Tasks
 
 	go app.bus.Run()
+	go app.services.Thumbnails.Run()
 
 	go app.startBgTask(time.Duration(24)*time.Hour, func() {
 		_, err := app.repos.AuthTokens.PurgeExpiredTokens(context.Background())

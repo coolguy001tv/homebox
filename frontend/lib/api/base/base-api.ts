@@ -86,7 +86,7 @@ export class BaseAPI {
   /**
    * thumbURL builds a thumbnail URL for an item attachment with the given width.
    * The height is automatically scaled proportionally by the server.
-   * Thumbnails are cached on disk after first generation.
+   * Common widths are prewarmed for new photos; other widths use request-time generation.
    */
   thumbURL(itemId: string, attachmentId: string, width: number): string {
     const url = `/items/${itemId}/attachments/${attachmentId}/thumb?w=${width}`;

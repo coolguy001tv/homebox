@@ -14,6 +14,7 @@ type AllServices struct {
 	Items             *ItemService
 	BackgroundService *BackgroundService
 	Import            *ImportService
+	Thumbnails        *ThumbnailService
 }
 
 type OptionsFunc func(*options)
@@ -55,19 +56,24 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 		opt(options)
 	}
 
+	thumbnails := NewThumbnailService()
+
 	return &AllServices{
 		User:  &UserService{repos},
 		Group: &GroupService{repos},
 		Items: &ItemService{
 			repo:                 repos,
+			thumbnails:           thumbnails,
 			autoIncrementAssetID: options.autoIncrementAssetID,
 		},
 		BackgroundService: &BackgroundService{repos},
 		Import: &ImportService{
-			repo:       repos,
+			repo:           repos,
 			importDirs:     parseImportDirs(options.importDirs),
 			importThumbDir: options.importThumbDir,
+			thumbnails:     thumbnails,
 		},
+		Thumbnails: thumbnails,
 	}
 }
 

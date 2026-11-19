@@ -18,7 +18,8 @@ var (
 )
 
 type ItemService struct {
-	repo *repo.AllRepos
+	repo       *repo.AllRepos
+	thumbnails *ThumbnailService
 
 	autoIncrementAssetID bool
 }
