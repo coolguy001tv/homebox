@@ -65,6 +65,7 @@
             class="h-16 w-full object-cover rounded bg-base-300"
             loading="lazy"
             decoding="async"
+            fetchpriority="low"
             :alt="entry.name"
           />
 

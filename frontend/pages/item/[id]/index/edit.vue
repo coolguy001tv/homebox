@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ItemAttachment, ItemField, ItemOut, ItemUpdate } from "~~/lib/api/types/data-contracts";
 import { AttachmentTypes } from "~~/lib/api/types/non-generated";
+import type { FileEntry } from "~~/lib/api/classes/import";
 import { useLabelStore } from "~~/stores/labels";
 import { useLocationStore } from "~~/stores/locations";
 import { capitalize } from "~~/lib/strings";
@@ -303,18 +304,35 @@ const itemId = computed<string>(() => route.params.id as string);
   }
 
   const fileBrowserOpen = ref(false);
+  const pendingImports = ref<FileEntry[]>([]);
+  let importQueue = Promise.resolve();
 
-  async function onFileImported(entry: { name: string; path: string; isDir: boolean }) {
-    const { data, error } = await api.items.importDir.importToItem(itemId.value, entry.path, null);
+  async function importFile(entry: FileEntry) {
+    try {
+      const { data, error } = await api.items.importDir.importToItem(itemId.value, entry.path, null);
 
-    if (error) {
+      if (error) {
+        toast.error("Failed to import file: " + entry.name);
+        return;
+      }
+
+      toast.success("File imported: " + entry.name);
+      item.value.attachments = data.attachments;
+      // Keep dialog open so user can continue importing more files
+    } catch {
       toast.error("Failed to import file: " + entry.name);
+    } finally {
+      pendingImports.value = pendingImports.value.filter(item => item.path !== entry.path);
+    }
+  }
+
+  function onFileImported(entry: FileEntry) {
+    if (pendingImports.value.some(item => item.path === entry.path)) {
       return;
     }
 
-    toast.success("File imported: " + entry.name);
-    item.value.attachments = data.attachments;
-    // Keep dialog open so user can continue importing more files
+    pendingImports.value.push(entry);
+    importQueue = importQueue.then(() => importFile(entry));
   }
 
   const confirm = useConfirm();
@@ -587,6 +605,29 @@ const itemId = computed<string>(() => route.params.id as string);
 
           <div class="border-t border-gray-300 p-4">
             <ul role="list" class="divide-y divide-gray-400 rounded-md border border-gray-400">
+              <li
+                v-for="entry in pendingImports"
+                :key="`pending:${entry.path}`"
+                class="grid grid-cols-6 justify-between py-3 pl-3 pr-4 text-sm opacity-70"
+              >
+                <div class="my-auto col-span-4 flex items-center gap-3">
+                  <img
+                    v-if="entry.isImage"
+                    :src="api.items.importDir.fileThumbURL(entry.path, 120)"
+                    class="h-12 object-cover rounded bg-base-300"
+                    loading="lazy"
+                    decoding="async"
+                    fetchpriority="low"
+                    :alt="entry.name"
+                  />
+                  <Icon v-else name="mdi-file-outline" class="h-8 w-8 text-gray-400" />
+                  <p class="my-auto">{{ entry.name }}</p>
+                </div>
+                <p class="my-auto">Pending</p>
+                <div class="flex justify-end items-center">
+                  <span class="loading loading-spinner loading-sm"></span>
+                </div>
+              </li>
               <li
                 v-for="attachment in item.attachments"
                 :key="attachment.id"
