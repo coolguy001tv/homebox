@@ -7,6 +7,7 @@
 - **当前分支**: `main`（历史 `v0.10.3-release` 分支已冻结，不再使用）
 - **Docker Hub**: `hellocoolguy/homebox:0.1.x`
 - **镜像发布**: 发布方式见 README「Docker 镜像发布」。不要手动构建——`scripts/release.sh` 仅应急/本地验证用。
+- **线上实例**: <http://192.168.101.200:3100>（NAS `COOLGUY-NAS` 上的 Portainer stack `homebox-my`）；推送 tag 只发布镜像，不会自动上线。部署、备份、验证与回滚步骤见 [docs/deployment.md](docs/deployment.md)。
 
 ## 项目结构
 

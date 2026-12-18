@@ -2,6 +2,8 @@
 
 自托管的家庭物品管理系统（Go + Ent + SQLite + Nuxt 3）。本仓库文档面向唯一维护者，均为中文。
 
+**当前线上实例**：<http://192.168.101.200:3100>。发布镜像后不会自动上线，NAS 上 Portainer stack 的更新、备份、验证与回滚步骤见 [线上部署与验证](docs/deployment.md)。
+
 ## Docker 镜像发布
 
 镜像由 **GitHub Actions 自动构建**，正常情况下无需手动构建/推送。
@@ -26,7 +28,7 @@ git push origin v0.1.21
 # 3. 在仓库 Actions 页面查看 Publish Release 运行进度
 ```
 
-版本号规则：`vX.Y.Z`。线上最新版本可参考 [Docker Hub](https://hub.docker.com/repository/docker/hellocoolguy/homebox/general)。
+版本号规则：`vX.Y.Z`。线上最新版本可参考 [Docker Hub](https://hub.docker.com/repository/docker/hellocoolguy/homebox/general)。CI 发布镜像后还需按 [线上部署与验证](docs/deployment.md) 更新线上 stack。
 
 ### 手动构建（不推荐，仅应急/本地验证）
 
