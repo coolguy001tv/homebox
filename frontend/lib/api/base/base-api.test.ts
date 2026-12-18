@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { todayDateOnly } from "../../dates";
 import { hasKey, parseDate } from "./base-api";
 
 describe("hasKey works as expected", () => {
@@ -26,5 +27,17 @@ describe("parseDate should work as expected", () => {
     const result = parseDate(obj, ["key1", "key2"]);
     expect(result.key1).toBeInstanceOf(Date);
     expect(result.key2).toBeInstanceOf(Date);
+  });
+
+  test("parseDate should keep date-only values on their calendar day", () => {
+    const result = parseDate({ purchaseTime: "2025-05-01" }, ["purchaseTime"]);
+    expect(result.purchaseTime).toBeInstanceOf(Date);
+    expect((result.purchaseTime as unknown as Date).toISOString()).toBe("2025-05-01T00:00:00.000Z");
+  });
+
+  test("parseDate should default empty dates to today's UTC+8 calendar date", () => {
+    const result = parseDate({ purchaseTime: "" }, ["purchaseTime"]);
+    expect(result.purchaseTime).toBeInstanceOf(Date);
+    expect((result.purchaseTime as unknown as Date).toISOString()).toBe(todayDateOnly().toISOString());
   });
 });

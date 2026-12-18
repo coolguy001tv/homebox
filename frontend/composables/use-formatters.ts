@@ -53,7 +53,9 @@ export function fmtDate(value: string | Date, fmt: DateTimeFormat = "human", fmt
     "December",
   ];
 
-  const dt = typeof value === "string" ? new Date(value) : value;
+  // Always work on a copy: the offset adjustment below must not mutate a
+  // reactive Date (doing so would shift it again on every re-render).
+  const dt = typeof value === "string" ? new Date(value) : new Date(value.getTime());
   if (!dt) {
     return "";
   }

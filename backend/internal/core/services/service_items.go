@@ -37,6 +37,13 @@ func (svc *ItemService) Create(ctx Context, item repo.ItemCreate) (repo.ItemOut,
 	return svc.repo.Items.Create(ctx, ctx.GID, item)
 }
 
+// Duplicate creates an independent copy of the source item. The source item is
+// not modified. Attachments, maintenance entries, children and dates are not
+// copied; see repo.ItemsRepository.Duplicate for the complete field set.
+func (svc *ItemService) Duplicate(ctx Context, id uuid.UUID) (repo.ItemOut, error) {
+	return svc.repo.Items.Duplicate(ctx, ctx.GID, id, svc.autoIncrementAssetID)
+}
+
 func (svc *ItemService) EnsureAssetID(ctx context.Context, GID uuid.UUID) (int, error) {
 	items, err := svc.repo.Items.GetAllZeroAssetID(ctx, GID)
 	if err != nil {

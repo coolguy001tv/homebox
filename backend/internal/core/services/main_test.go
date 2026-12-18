@@ -60,6 +60,7 @@ func TestMain(m *testing.M) {
 	}
 
 	tClient = client
+	go tbus.Run()
 	tRepos = repo.New(tClient, tbus, os.TempDir()+"/homebox")
 	tSvc = New(tRepos)
 

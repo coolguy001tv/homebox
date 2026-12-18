@@ -66,11 +66,19 @@ func (svc *ItemService) AttachmentAdd(ctx Context, itemID uuid.UUID, filename st
 		return repo.ItemOut{}, err
 	}
 
-	if attachmentType == attachment.TypePhoto {
-		svc.thumbnails.Enqueue(doc.Path)
+	item, err := svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
+	if err != nil {
+		return repo.ItemOut{}, err
 	}
 
-	return svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
+	if attachmentType == attachment.TypePhoto {
+		svc.thumbnails.Enqueue(doc.Path)
+		if date := photoDateForAttachment(doc.Path, filename); date != "" {
+			item.SuggestedPurchaseTime = date
+		}
+	}
+
+	return item, nil
 }
 
 func (svc *ItemService) AttachmentDelete(ctx context.Context, gid, itemID, attachmentID uuid.UUID) error {

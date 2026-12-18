@@ -63,6 +63,27 @@
     item.value.quantity = newQuantity;
   }
 
+  const duplicating = ref(false);
+  async function duplicateItem() {
+    if (!item.value || duplicating.value) {
+      return;
+    }
+
+    duplicating.value = true;
+    try {
+      const { data, error } = await api.items.duplicate(itemId.value);
+      if (error || !data) {
+        toast.error("Failed to duplicate item");
+        return;
+      }
+
+      toast.success("Item duplicated");
+      await navigateTo(`/item/${data.id}/edit`);
+    } finally {
+      duplicating.value = false;
+    }
+  }
+
   type FilteredAttachments = {
     attachments: ItemAttachment[];
     warranty: ItemAttachment[];
@@ -442,6 +463,12 @@
             {{ t.name }}
           </NuxtLink>
         </div>
+        <BaseButton v-if="!hasNested" size="sm" :loading="duplicating" @click="duplicateItem">
+          <template #icon>
+            <Icon name="mdi-content-copy" />
+          </template>
+          复制
+        </BaseButton>
       </div>
     </section>
 

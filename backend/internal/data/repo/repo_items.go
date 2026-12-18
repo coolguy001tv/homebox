@@ -167,6 +167,11 @@ type (
 
 		Attachments []ItemAttachment `json:"attachments"`
 		Fields      []ItemField      `json:"fields"`
+
+		// SuggestedPurchaseTime is a transient, not-persisted hint returned by
+		// attachment creation endpoints. It is the date derived from the newly
+		// inserted photo, which the edit form may copy into purchaseTime.
+		SuggestedPurchaseTime string `json:"suggestedPurchaseTime,omitempty" swaggerignore:"true"`
 	}
 )
 
@@ -593,6 +598,101 @@ func (e *ItemsRepository) Create(ctx context.Context, gid uuid.UUID, data ItemCr
 
 	e.publishMutationEvent(gid)
 	return e.GetOne(ctx, result.ID)
+}
+
+// Duplicate creates an independent copy of the source item in the same group.
+// Only reusable item information is copied; attachments, maintenance entries,
+// children, serial numbers, sold information, warranty fields, insured state
+// and all dates are intentionally left at the new-item defaults.
+//
+// Creating the item and its custom fields happens in one transaction. The
+// asset ID is allocated from the group's current maximum when
+// autoIncrementAssetID is true.
+func (e *ItemsRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, autoIncrementAssetID bool) (ItemOut, error) {
+	tx, err := e.db.Tx(ctx)
+	if err != nil {
+		return ItemOut{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	source, err := tx.Item.Query().
+		Where(item.ID(id), item.HasGroupWith(group.ID(gid))).
+		WithFields().
+		WithLabel().
+		WithLocation().
+		Only(ctx)
+	if err != nil {
+		return ItemOut{}, err
+	}
+
+	assetID := 0
+	if autoIncrementAssetID {
+		highest, err := tx.Item.Query().
+			Where(item.HasGroupWith(group.ID(gid))).
+			Order(ent.Desc(item.FieldAssetID)).
+			Limit(1).
+			First(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return ItemOut{}, err
+		}
+		assetID = 1
+		if err == nil {
+			assetID = highest.AssetID + 1
+		}
+	}
+
+	create := tx.Item.Create().
+		SetGroupID(gid).
+		SetName(source.Name).
+		SetDescription(source.Description).
+		SetQuantity(source.Quantity).
+		SetModelNumber(source.ModelNumber).
+		SetManufacturer(source.Manufacturer).
+		SetNotes(source.Notes).
+		SetPurchaseFrom(source.PurchaseFrom).
+		SetPurchasePrice(source.PurchasePrice).
+		SetOriginalPrice(source.OriginalPrice).
+		SetSetPrice(source.SetPrice).
+		SetAssetID(assetID)
+
+	if source.Edges.Location != nil {
+		create.SetLocationID(source.Edges.Location.ID)
+	}
+
+	if len(source.Edges.Label) > 0 {
+		labelIDs := make([]uuid.UUID, len(source.Edges.Label))
+		for i, l := range source.Edges.Label {
+			labelIDs[i] = l.ID
+		}
+		create.AddLabelIDs(labelIDs...)
+	}
+
+	duplicate, err := create.Save(ctx)
+	if err != nil {
+		return ItemOut{}, err
+	}
+
+	for _, f := range source.Edges.Fields {
+		_, err = tx.ItemField.Create().
+			SetItemID(duplicate.ID).
+			SetType(f.Type).
+			SetName(f.Name).
+			SetTextValue(f.TextValue).
+			SetNumberValue(f.NumberValue).
+			SetBooleanValue(f.BooleanValue).
+			SetTimeValue(f.TimeValue).
+			Save(ctx)
+		if err != nil {
+			return ItemOut{}, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return ItemOut{}, err
+	}
+
+	e.publishMutationEvent(gid)
+	return e.GetOneByGroup(ctx, gid, duplicate.ID)
 }
 
 func (e *ItemsRepository) Delete(ctx context.Context, id uuid.UUID) error {

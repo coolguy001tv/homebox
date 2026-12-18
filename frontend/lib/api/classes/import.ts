@@ -1,7 +1,6 @@
 import { BaseAPI, route } from "../base";
 import type { QueryValue } from "../base";
-import { AttachmentTypes } from "../types/non-generated";
-import { ItemOut } from "../types/data-contracts";
+import { AttachmentTypes, ItemWithPhotoDateSuggestion } from "../types/non-generated";
 
 export interface FileEntry {
   name: string;
@@ -29,7 +28,7 @@ export class ImportAPI extends BaseAPI {
   }
 
   importToItem(id: string, sourcePath: string, type: AttachmentTypes | null = null) {
-    return this.http.post<{ sourcePath: string; type?: string }, ItemOut>({
+    return this.http.post<{ sourcePath: string; type?: string }, ItemWithPhotoDateSuggestion>({
       url: route(`/items/${id}/attachments/import`),
       body: { sourcePath, type: type || undefined },
     });

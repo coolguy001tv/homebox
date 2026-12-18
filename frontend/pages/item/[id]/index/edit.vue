@@ -5,6 +5,7 @@ import type { FileEntry } from "~~/lib/api/classes/import";
 import { useLabelStore } from "~~/stores/labels";
 import { useLocationStore } from "~~/stores/locations";
 import { capitalize } from "~~/lib/strings";
+import { isMissingOrToday, parseDateOnlyString } from "~~/lib/dates";
 import Autocomplete from "~~/components/Form/Autocomplete.vue";
 import FileBrowser from "~~/components/Item/FileBrowser.vue";
 
@@ -53,6 +54,24 @@ const itemId = computed<string>(() => route.params.id as string);
   });
 
   const item = computed<ItemOut>(() => nullableItem.value as ItemOut);
+
+  // If purchaseTime is still "unfilled" (empty or today in UTC+8), a newly
+  // inserted photo's date replaces it in the edit form. It is only persisted
+  // when the user clicks Save.
+  function applySuggestedPurchaseTime(suggested?: string | null) {
+    if (!suggested || !item.value) {
+      return;
+    }
+    if (!isMissingOrToday(item.value.purchaseTime)) {
+      return;
+    }
+
+    const date = parseDateOnlyString(suggested);
+    if (!date) {
+      return;
+    }
+    item.value.purchaseTime = date;
+  }
 
   onMounted(() => {
     refresh();
@@ -301,6 +320,7 @@ const itemId = computed<string>(() => route.params.id as string);
     toast.success("Attachment uploaded");
 
     item.value.attachments = data.attachments;
+    applySuggestedPurchaseTime(data.suggestedPurchaseTime);
   }
 
   const fileBrowserOpen = ref(false);
@@ -318,6 +338,7 @@ const itemId = computed<string>(() => route.params.id as string);
 
       toast.success("File imported: " + entry.name);
       item.value.attachments = data.attachments;
+      applySuggestedPurchaseTime(data.suggestedPurchaseTime);
       // Keep dialog open so user can continue importing more files
     } catch {
       toast.error("Failed to import file: " + entry.name);

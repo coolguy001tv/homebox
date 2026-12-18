@@ -1,5 +1,6 @@
 import { BaseAPI, route } from "../base";
 import { parseDate } from "../base/base-api";
+import { serializeDateOnlyFields } from "../../dates";
 import {
   ItemAttachmentUpdate,
   ItemCreate,
@@ -12,7 +13,7 @@ import {
   MaintenanceEntryUpdate,
   MaintenanceLog,
 } from "../types/data-contracts";
-import { AttachmentTypes, PaginationResult } from "../types/non-generated";
+import { AttachmentTypes, ItemWithPhotoDateSuggestion, PaginationResult } from "../types/non-generated";
 import { ImportAPI } from "./import";
 import { Requests } from "~~/lib/requests";
 
@@ -31,6 +32,8 @@ export type ItemsQuery = {
   manufacturer?:string;
 };
 
+const ITEM_DATE_FIELDS = ["purchaseTime", "soldTime", "warrantyExpires"] as const;
+
 export class AttachmentsAPI extends BaseAPI {
   add(id: string, file: File | Blob, filename: string, type: AttachmentTypes | null = null) {
     const formData = new FormData();
@@ -40,7 +43,7 @@ export class AttachmentsAPI extends BaseAPI {
     }
     formData.append("name", filename);
 
-    return this.http.post<FormData, ItemOut>({
+    return this.http.post<FormData, ItemWithPhotoDateSuggestion>({
       url: route(`/items/${id}/attachments`),
       data: formData,
     });
@@ -119,6 +122,10 @@ export class ItemsApi extends BaseAPI {
     return this.http.post<ItemCreate, ItemOut>({ url: route("/items"), body: item });
   }
 
+  duplicate(id: string) {
+    return this.http.post<Record<string, never>, ItemOut>({ url: route(`/items/${id}/duplicate`), body: {} });
+  }
+
   async get(id: string) {
     const payload = await this.http.get<ItemOut>({ url: route(`/items/${id}`) });
 
@@ -136,9 +143,13 @@ export class ItemsApi extends BaseAPI {
   }
 
   async update(id: string, item: ItemUpdate) {
-    const payload = await this.http.put<ItemCreate, ItemOut>({
+    // Date-only fields must be sent as YYYY-MM-DD calendar dates. Sending the
+    // form's Date objects directly would serialize them as UTC timestamps and
+    // shift the stored date by one day in UTC+8.
+    const body = serializeDateOnlyFields(this.dropFields(item), ITEM_DATE_FIELDS);
+    const payload = await this.http.put<ItemUpdate, ItemOut>({
       url: route(`/items/${id}`),
-      body: this.dropFields(item),
+      body,
     });
     if (!payload.data) {
       return payload;

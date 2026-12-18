@@ -197,11 +197,19 @@ func (svc *ImportService) ImportAttachment(ctx Context, itemID uuid.UUID, source
 		return repo.ItemOut{}, err
 	}
 
-	if attachmentType == attachment.TypePhoto {
-		svc.thumbnails.Enqueue(doc.Path)
+	item, err := svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
+	if err != nil {
+		return repo.ItemOut{}, err
 	}
 
-	return svc.repo.Items.GetOneByGroup(ctx, ctx.GID, itemID)
+	if attachmentType == attachment.TypePhoto {
+		svc.thumbnails.Enqueue(doc.Path)
+		if date := photoDateForAttachment(doc.Path, filename); date != "" {
+			item.SuggestedPurchaseTime = date
+		}
+	}
+
+	return item, nil
 }
 
 // ThumbnailPath returns a path to a thumbnail for a file in the import directory.

@@ -113,6 +113,23 @@ func (ctrl *V1Controller) HandleItemsCreate() errchain.HandlerFunc {
 	return adapters.Action(fn, http.StatusCreated)
 }
 
+// HandleItemDuplicate godoc
+//
+//	@Summary  Duplicate Item
+//	@Tags     Items
+//	@Produce  json
+//	@Param    id  path     string true "Item ID"
+//	@Success  201 {object} repo.ItemOut
+//	@Router   /v1/items/{id}/duplicate [POST]
+//	@Security Bearer
+func (ctrl *V1Controller) HandleItemDuplicate() errchain.HandlerFunc {
+	fn := func(r *http.Request, ID uuid.UUID) (repo.ItemOut, error) {
+		return ctrl.svc.Items.Duplicate(services.NewContext(r.Context()), ID)
+	}
+
+	return adapters.CommandID("id", fn, http.StatusCreated)
+}
+
 // HandleItemGet godocs
 //
 //	@Summary  Get Item

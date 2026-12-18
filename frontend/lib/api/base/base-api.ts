@@ -1,3 +1,4 @@
+import { parseDateOnlyString, todayDateOnly } from "../../dates";
 import { Requests } from "../../requests";
 import { route } from ".";
 
@@ -22,12 +23,8 @@ export function parseDate<T>(obj: T, keys: Array<keyof T> = []): T {
       const value = result[key] as string;
 
       if (value === undefined || value === "" || value.startsWith(ZERO_DATE)) {
-        // 默认时间设置为当天，时分秒都设置为0（不知道为什么之前他要把年设置为1）
-        const dt = new Date();
-        dt.setHours(0, 0, 0, 0);
-        // dt.setFullYear(1);
-
-        result[key] = dt;
+        // Unset date-only values default to today's UTC+8 calendar date.
+        result[key] = todayDateOnly();
         return;
       }
 
@@ -49,13 +46,11 @@ export function parseDate<T>(obj: T, keys: Array<keyof T> = []): T {
         throw new Error(`Invalid date format: ${value}`);
       }
 
-      const [year, month, day] = split;
-
-      const dt = new Date();
-
-      dt.setFullYear(parseInt(year, 10));
-      dt.setMonth(parseInt(month, 10) - 1);
-      dt.setDate(parseInt(day, 10));
+      const dt = parseDateOnlyString(value);
+      if (!dt) {
+        console.log(`Invalid date format: ${value}`);
+        throw new Error(`Invalid date format: ${value}`);
+      }
 
       result[key] = dt;
     }
