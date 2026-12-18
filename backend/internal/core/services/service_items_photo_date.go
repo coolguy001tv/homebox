@@ -45,7 +45,7 @@ func photoDateFromHEIC(path, filename string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	exif, err := heic.DecodeExif(f)
 	if err != nil || exif == nil {

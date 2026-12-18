@@ -75,7 +75,7 @@ func TestPhotoDateForAttachment(t *testing.T) {
 	t.Run("unavailable date", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "photo.jpg")
 		require.NoError(t, os.WriteFile(path, []byte("not an image"), 0o600))
-		assert.Equal(t, "", photoDateForAttachment(path, filepath.Base(path)))
+		assert.Empty(t, photoDateForAttachment(path, filepath.Base(path)))
 	})
 
 	t.Run("no exif falls back to filename", func(t *testing.T) {
@@ -107,19 +107,19 @@ func TestItemService_AttachmentAddSuggestsPhotoDate(t *testing.T) {
 
 	f, err := os.Open(filepath.Join("testdata", "photo-exif.heic"))
 	require.NoError(t, err)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	after, err := tSvc.Items.AttachmentAdd(tCtx, itm.ID, "photo-exif.heic", "photo", f)
 	require.NoError(t, err)
 	require.Len(t, after.Attachments, 1)
 	assert.Equal(t, "2026-12-06", after.SuggestedPurchaseTime)
 	// The hint is not persisted and must not change the stored purchase date.
-	assert.Equal(t, "", after.PurchaseTime.String())
+	assert.Empty(t, after.PurchaseTime.String())
 
 	stored, err := tRepos.Items.GetOneByGroup(context.Background(), tGroup.ID, itm.ID)
 	require.NoError(t, err)
-	assert.Equal(t, "", stored.SuggestedPurchaseTime)
-	assert.Equal(t, "", stored.PurchaseTime.String())
+	assert.Empty(t, stored.SuggestedPurchaseTime)
+	assert.Empty(t, stored.PurchaseTime.String())
 
 	err = tSvc.Items.AttachmentDelete(context.Background(), tGroup.ID, itm.ID, after.Attachments[0].ID)
 	require.NoError(t, err)
@@ -161,7 +161,7 @@ func TestImportService_ImportAttachmentSuggestsPhotoDate(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, after.Attachments, 1)
 	assert.Equal(t, "2026-12-06", after.SuggestedPurchaseTime)
-	assert.Equal(t, "", after.PurchaseTime.String())
+	assert.Empty(t, after.PurchaseTime.String())
 
 	err = tSvc.Items.AttachmentDelete(context.Background(), tGroup.ID, itm.ID, after.Attachments[0].ID)
 	require.NoError(t, err)
